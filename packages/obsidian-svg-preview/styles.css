@@ -1,0 +1,59 @@
+.svg-block-host {
+	display: block;
+	margin: 0.6em 0;
+}
+
+.svg-block-frame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: fit-content;
+	max-width: 100%;
+	max-height: var(--svg-block-max-height, 60vh);
+	padding: 8px;
+	border-radius: var(--radius-s);
+	overflow: hidden;
+	cursor: pointer;
+}
+
+.svg-block-host:hover .svg-block-frame {
+	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+}
+
+/* Rule: 棋盘底板只在需要时出现，纯色背景的图形不加装饰。 */
+.svg-block-checker {
+	background-color: var(--background-secondary);
+	background-image:
+		linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--background-modifier-border) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--background-modifier-border) 75%);
+	background-size: 16px 16px;
+	background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.svg-block-graphic {
+	display: block;
+	max-width: 100%;
+	max-height: calc(var(--svg-block-max-height, 60vh) - 16px);
+	width: auto;
+	height: auto;
+}
+
+/* Rule: 有内建尺寸时按原像素展示；无尺寸的图形按可用宽度铺满并受高度约束。 */
+.svg-block-graphic {
+	width: var(--svg-block-width, auto);
+	height: var(--svg-block-height, auto);
+	object-fit: contain;
+}
+
+.svg-block-error {
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+	word-break: break-word;
+}
+
+/* Rule: 阅读视图与实时预览共用样式，去掉编辑器行内残留的行高影响。 */
+.cm-content .svg-block-host {
+	cursor: text;
+}

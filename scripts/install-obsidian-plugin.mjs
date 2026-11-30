@@ -5,8 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = join(root, 'packages', 'obsidian-ai-rewrite');
 const files = ['main.js', 'manifest.json', 'styles.css'];
+const DEFAULT_PACKAGE = 'obsidian-ai-rewrite';
 
 async function existingFile(path) {
   const info = await stat(path);
@@ -17,8 +17,9 @@ async function fingerprint(path) {
   return createHash('sha256').update(await readFile(path)).digest('hex');
 }
 
-export async function installPlugin(destination) {
+export async function installPlugin(destination, packageName = DEFAULT_PACKAGE) {
   const target = resolve(destination);
+  const source = join(root, 'packages', packageName);
   const dir = await stat(target);
   if (!dir.isDirectory()) throw new Error(`插件目录不存在：${target}`);
 
@@ -27,7 +28,7 @@ export async function installPlugin(destination) {
     readFile(join(target, 'manifest.json'), 'utf8').then(JSON.parse),
     readFile(join(source, 'package.json'), 'utf8').then(JSON.parse),
   ]);
-  if (sourceManifest.id !== 'obsidian-ai-rewrite' || targetManifest.id !== sourceManifest.id ||
+  if (sourceManifest.id !== packageName || targetManifest.id !== sourceManifest.id ||
       sourceManifest.version !== packageInfo.version) {
     throw new Error('插件 ID 或版本不一致，拒绝覆盖');
   }
@@ -70,12 +71,23 @@ export async function installPlugin(destination) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.length !== 0 && (args.length !== 2 || args[0] !== '--plugin-dir' || !args[1])) {
-    console.error('用法：npm run install:obsidian -- [--plugin-dir "完整插件目录"]');
+  const usage = '用法：npm run install:obsidian -- [--plugin-dir "完整插件目录"] [--package 包名]';
+  let destination = '';
+  let packageName = DEFAULT_PACKAGE;
+  const invalid = () => {
+    console.error(usage);
     process.exitCode = 1;
-  } else {
-    const destination = args.length ? args[1] : join(homedir(), 'Documents', 'Obsidian Vault', '.obsidian', 'plugins', 'obsidian-ai-rewrite');
-    installPlugin(destination).catch((error) => {
+  };
+  for (let i = 0; i < args.length; i += 2) {
+    const value = args[i + 1];
+    if (!value) return invalid();
+    if (args[i] === '--plugin-dir') destination = value;
+    else if (args[i] === '--package') packageName = value;
+    else return invalid();
+  }
+  if (process.exitCode !== 1) {
+    const target = destination || join(homedir(), 'Documents', 'Obsidian Vault', '.obsidian', 'plugins', packageName);
+    installPlugin(target, packageName).catch((error) => {
       console.error(error.message);
       process.exitCode = 1;
     });

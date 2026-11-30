@@ -1,0 +1,9 @@
+{
+	"id": "obsidian-svg-preview",
+	"name": "SVG Block Preview",
+	"version": "0.1.0",
+	"minAppVersion": "1.5.0",
+	"description": "Render standalone inline SVG blocks as images in Live Preview and Reading view, with a click-to-edit source and a visible backdrop for light artwork.",
+	"author": "own-tools",
+	"isDesktopOnly": false
+}
