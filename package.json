@@ -24,6 +24,11 @@
     "package:fusi": "npm run vsix -w fusi-tools",
     "test:tracker": "npm test -w minimalist-dev-tracker",
     "build:tracker": "npm run build -w minimalist-dev-tracker",
-    "package:tracker": "npm run package -w minimalist-dev-tracker"
+    "package:tracker": "npm run package -w minimalist-dev-tracker",
+    "build:reddit": "npm run build -w log-viewer",
+    "check:reddit": "npm run check -w log-viewer",
+    "test:reddit": "npm test -w log-viewer",
+    "watch:reddit": "npm run watch -w log-viewer",
+    "package:reddit": "npm run package -w log-viewer"
   }
 }

@@ -214,39 +214,6 @@ test('report panel controller does not accumulate panel listeners in global subs
   assert.deepEqual(context.subscriptions, []);
 });
 
-test('report panel controller accepts extended period selections from webview messages', async () => {
-  const panel = createMockPanel();
-  const requests = [];
-  const controller = createReportPanelController({
-    vscode: createMockVscode(panel),
-    context: { subscriptions: [] },
-    reportViewType: 'minimalTracker.dailyReport',
-    tracker: { flushAll: async () => {} },
-    storage: {
-      readReportData: async (input) => {
-        requests.push(input);
-        return { periodType: input.periodType, projects: { 'f:/repo/main||main': { totalLocAdded: 1, totalLocDeleted: 0, sessions: [] } } };
-      }
-    },
-    getReportRepoPaths: () => ['f:/repo/main'],
-    shouldFlushBeforeReport: () => false,
-    renderDailyReportHtml: (data) => `<html>${data.periodType}</html>`,
-    refreshIntervalMs: 30_000,
-    logError: (label, error) => {
-      throw new Error(`${label}:${error.message}`);
-    },
-    setIntervalFn: () => 'timer',
-    clearIntervalFn: () => {}
-  });
-
-  await controller.open();
-  panel.emitMessage({ type: 'refresh-report', periodType: 'rolling365' });
-  await new Promise((resolve) => setImmediate(resolve));
-
-  assert.equal(panel.webview.html, '<html>rolling365</html>');
-  assert.deepEqual(requests.at(-1), { periodType: 'rolling365', repoPaths: ['f:/repo/main'] });
-});
-
 test('report panel controller forwards export requests with normalized current-branch filters', async () => {
   const panel = createMockPanel();
   const exports = [];

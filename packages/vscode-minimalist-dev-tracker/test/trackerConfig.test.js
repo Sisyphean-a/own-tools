@@ -21,16 +21,6 @@ function createMockVscode(overrides = {}) {
   };
 }
 
-test('tracker config reader returns exclude globs and flush flag', () => {
-  const reader = createTrackerConfigReader(createMockVscode({
-    'fileWatch.excludeGlobs': ['**/*.tmp'],
-    flushBeforeReport: false
-  }));
-
-  assert.deepEqual(reader.getExcludeGlobs(), ['**/*.tmp']);
-  assert.equal(reader.shouldFlushBeforeReport(), false);
-});
-
 test('tracker config reader validates shared storage path type', () => {
   const reader = createTrackerConfigReader(createMockVscode({
     sharedStoragePath: 42

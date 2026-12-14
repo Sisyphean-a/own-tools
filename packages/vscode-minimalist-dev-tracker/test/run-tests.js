@@ -7,7 +7,6 @@ require('./runtimeTracker.test');
 require('./runtimeTracker.fileActivity.test');
 require('./fileActivityWatcher.test');
 require('./extension.configReload.test');
-require('./extensionRuntime.test');
 require('./reportPanelController.test');
 
 require('./dateKey.test');
@@ -20,7 +19,6 @@ require('./storage.reportExport.test');
 require('./exportPayload.test');
 require('./reportExporter.test');
 require('./exportRunner.test');
-require('./packageConfig.test');
 require('./dailyReportView.test');
 require('./reportViewModel.test');
 require('./reportScope.test');

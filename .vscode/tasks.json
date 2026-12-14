@@ -18,6 +18,12 @@
       "script": "build:tracker",
       "group": "build",
       "problemMatcher": ["$tsc"]
+    },
+    {
+      "type": "npm",
+      "script": "build:reddit",
+      "group": "build",
+      "problemMatcher": ["$tsc"]
     }
   ]
 }

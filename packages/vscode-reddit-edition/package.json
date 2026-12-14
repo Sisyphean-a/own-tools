@@ -1,0 +1,244 @@
+{
+  "name": "log-viewer",
+  "displayName": "Log Viewer",
+  "description": "在日志查看器外观下阅读并自动翻译 Reddit",
+  "version": "0.0.1",
+  "publisher": "local",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sisyphean-a/own-tools.git",
+    "directory": "packages/vscode-reddit-edition"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Log Viewer",
+      "properties": {
+        "logViewer.auth.clientId": {
+          "type": "string",
+          "default": "",
+          "description": "Reddit App Client ID (OAuth2 认证方式)"
+        },
+        "logViewer.auth.redirectUri": {
+          "type": "string",
+          "default": "http://localhost:54321/callback",
+          "description": "OAuth2 回调地址 (需与 Reddit App 设置一致)"
+        },
+        "logViewer.auth.autoRestoreSession": {
+          "type": "boolean",
+          "default": true,
+          "description": "启动时自动恢复 OAuth 会话"
+        },
+        "logViewer.auth.forceAnonymous": {
+          "type": "boolean",
+          "default": false,
+          "description": "强制匿名模式 (即使有 Token 也不使用 OAuth)"
+        },
+        "logViewer.auth.anonymous": {
+          "type": "boolean",
+          "default": false,
+          "description": "[已废弃] 旧匿名开关，建议改用 logViewer.auth.forceAnonymous"
+        },
+        "logViewer.subreddits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "programming"
+          ],
+          "description": "数据源列表"
+        },
+        "logViewer.deepseekApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "DeepSeek API 密钥"
+        },
+        "logViewer.deepseekModel": {
+          "type": "string",
+          "default": "deepseek-chat",
+          "description": "DeepSeek 模型版本 (如 deepseek-chat, deepseek-reasoner)"
+        },
+        "logViewer.openRouterApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "OpenRouter API Key"
+        },
+        "logViewer.openRouterModel": {
+          "type": "string",
+          "default": "qwen/qwen-2.5-7b-instruct",
+          "description": "OpenRouter Model ID"
+        },
+        "logViewer.translationProvider": {
+          "type": "string",
+          "enum": [
+            "machine",
+            "deepseek",
+            "openrouter"
+          ],
+          "default": "machine",
+          "description": "翻译引擎: machine, deepseek, openrouter"
+        },
+        "logViewer.cacheDuration": {
+          "type": "number",
+          "default": 30,
+          "description": "缓存时长（分钟）"
+        },
+        "logViewer.wordWrapWidth": {
+          "type": "number",
+          "default": 80,
+          "description": "内容硬换行宽度 (字符)"
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "log-viewer-container",
+          "title": "Log Viewer",
+          "icon": "$(output)"
+        }
+      ]
+    },
+    "views": {
+      "log-viewer-container": [
+        {
+          "id": "reddit-account",
+          "name": "账户信息"
+        },
+        {
+          "id": "logViewer",
+          "name": "日志文件"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "logViewer.refresh",
+        "title": "刷新日志",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "logViewer.refreshAll",
+        "title": "刷新所有日志"
+      },
+      {
+        "command": "logViewer.clearCache",
+        "title": "清除缓存",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "logViewer.loadMorePosts",
+        "title": "加载更多"
+      },
+      {
+        "command": "logViewer.loadMoreComments",
+        "title": "加载更多评论"
+      },
+      {
+        "command": "logViewer.openSettings",
+        "title": "设置",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "logViewer.login",
+        "title": "登录 (OAuth2)",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "logViewer.logout",
+        "title": "登出",
+        "icon": "$(sign-out)"
+      },
+      {
+        "command": "logViewer.toggleAnonymous",
+        "title": "切换匿名模式 (Guest Mode)",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "logViewer.refreshAccount",
+        "title": "刷新账户状态",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "logViewer.refreshAccount",
+          "group": "navigation",
+          "when": "view == reddit-account"
+        },
+        {
+          "command": "logViewer.refreshAll",
+          "group": "navigation",
+          "when": "view == logViewer"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "logViewer.refresh",
+          "group": "navigation",
+          "when": "resourceScheme == stealth-log"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "logViewer.refresh",
+          "when": "viewItem == subreddit",
+          "group": "inline"
+        },
+        {
+          "command": "logViewer.loadMorePosts",
+          "when": "viewItem == loadMore",
+          "group": "inline"
+        },
+        {
+          "command": "logViewer.login",
+          "when": "view == reddit-account && viewItem == login",
+          "group": "inline"
+        },
+        {
+          "command": "logViewer.logout",
+          "when": "view == reddit-account && viewItem == logout",
+          "group": "inline"
+        },
+        {
+          "command": "logViewer.openSettings",
+          "when": "view == reddit-account && viewItem == setting",
+          "group": "inline"
+        },
+        {
+          "command": "logViewer.clearCache",
+          "when": "view == reddit-account && viewItem == setting",
+          "group": "inline"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "check": "tsc --noEmit -p ./",
+    "build": "npm run check && node scripts/build.js",
+    "watch": "node scripts/build.js --watch",
+    "test": "tsx --test test/*.test.ts",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "axios": "^1.13.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.2.5",
+    "@types/vscode": "^1.96.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.25.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.1.3"
+  }
+}

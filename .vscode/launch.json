@@ -24,6 +24,14 @@
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-minimalist-dev-tracker"],
       "outFiles": ["${workspaceFolder}/packages/vscode-minimalist-dev-tracker/dist/**/*.js"],
       "preLaunchTask": "npm: build:tracker"
+    },
+    {
+      "name": "Run Reddit Edition Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-reddit-edition"],
+      "outFiles": ["${workspaceFolder}/packages/vscode-reddit-edition/dist/**/*.js"],
+      "preLaunchTask": "npm: build:reddit"
     }
   ]
 }

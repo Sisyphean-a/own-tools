@@ -13,5 +13,6 @@ scope: workspace
 - [context:smart-translate](contexts/smart-translate.md)：智能翻译、翻译方向与翻译源。代码位置：`packages/vscode-fusi-tools/src/features/smartTranslate/`。
 - [context:resource-reference](contexts/resource-reference.md)：资源路径和编辑器代码地址。代码位置：`packages/vscode-fusi-tools/src/features/resourceManager/`。
 - [context:activity-tracking](contexts/activity-tracking.md)：在 VS Code 中统计本地编码活动并生成日报。代码位置：`packages/vscode-minimalist-dev-tracker/`。
+- [context:reddit-reading](contexts/reddit-reading.md)：以日志外观阅读 Reddit 并翻译内容。代码位置：`packages/vscode-reddit-edition/`。
 
 工作区暂无跨上下文共用的业务术语或规则；不创建空的 `shared/` 页面。
