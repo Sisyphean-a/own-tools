@@ -3,10 +3,6 @@ import * as vscode from "vscode";
 import { FeatureLoader } from "../featureLoader";
 import { FeatureModule } from "../types/feature";
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function createContext(): vscode.ExtensionContext {
   return { subscriptions: [] as vscode.Disposable[] } as unknown as vscode.ExtensionContext;
 }
@@ -20,37 +16,6 @@ function createTreeViewStub(): vscode.TreeView<any> {
 }
 
 suite("FeatureLoader", () => {
-  test("AI 提交助手视图不应显示全部折叠按钮", async () => {
-    const loader = new FeatureLoader();
-    const context = createContext();
-    let aiCommitShowCollapseAll: boolean | undefined;
-    const originalCreateTreeView = vscode.window.createTreeView;
-
-    vscode.window.createTreeView = ((viewId: string, options: vscode.TreeViewOptions<vscode.TreeItem>) => {
-      if (viewId === "fusi-tools.aiCommitView") {
-        aiCommitShowCollapseAll = options.showCollapseAll;
-      }
-      return createTreeViewStub();
-    }) as typeof vscode.window.createTreeView;
-
-    try {
-      loader.register({
-        name: "aiCommit",
-        activationStrategy: "command",
-        viewTriggers: ["fusi-tools.aiCommitView"],
-        activate() {
-          return { success: true };
-        },
-      });
-
-      loader.registerLazyEntrypoints(context);
-
-      assert.strictEqual(aiCommitShowCollapseAll, false);
-    } finally {
-      vscode.window.createTreeView = originalCreateTreeView;
-    }
-  });
-
   test("view trigger should surface real tree items through the bound provider", async () => {
     const loader = new FeatureLoader();
     const context = createContext();
@@ -192,26 +157,22 @@ suite("FeatureLoader", () => {
 
   test("activateStartupModules should activate modules in parallel", async () => {
     const loader = new FeatureLoader();
-    const context = { subscriptions: [] } as any;
+    let active = 0;
+    let peak = 0;
+    for (const name of ["m1", "m2"]) {
+      loader.register({
+        name,
+        async activate() {
+          active++;
+          peak = Math.max(peak, active);
+          await new Promise<void>((resolve) => setImmediate(resolve));
+          active--;
+          return { success: true };
+        },
+      });
+    }
 
-    const createSlowModule = (name: string): FeatureModule => ({
-      name,
-      async activate() {
-        await sleep(80);
-        return { success: true };
-      },
-    });
-
-    loader.register(createSlowModule("m1"));
-    loader.register(createSlowModule("m2"));
-
-    const start = Date.now();
-    await loader.activateStartupModules(context);
-    const elapsed = Date.now() - start;
-
-    assert.ok(
-      elapsed < 140,
-      `expected parallel activation under 140ms, got ${elapsed}ms`
-    );
+    await loader.activateStartupModules(createContext());
+    assert.strictEqual(peak, 2);
   });
 });

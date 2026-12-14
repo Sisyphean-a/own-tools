@@ -392,13 +392,17 @@ test('exhausted search budget forces a final answer instead of failing the user'
 		requests.push(init?.body as string);
 		return stream([new TextEncoder().encode(requests.length <= 10 ? endless : final)]);
 	}, async () => {
-		await withRequestUrl(async () => searchResponse([{ title: 't', url: 'https://a.example/1', content: 'c', score: 1 }]), async () => {
-			const { sink, progress } = createSink();
+		let searches = 0;
+		await withRequestUrl(async () => {
+			searches++;
+			return searchResponse([{ title: 't', url: 'https://a.example/1', content: 'c', score: 1 }]);
+		}, async () => {
+			const { sink } = createSink();
 			assert.equal(
 				await streamRewrite(searchSettings, '', null, 'x', [], [], sink, new AbortController().signal),
 				'基于已检索到的资料，结论是…',
 			);
-			assert.equal(progress.filter((entry) => entry.text.startsWith('正在联网检索：')).length, 10);
+			assert.equal(searches, 10);
 		});
 	});
 	assert.equal(requests.length, 11);

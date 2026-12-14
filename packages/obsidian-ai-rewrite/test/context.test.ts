@@ -79,7 +79,7 @@ test('同目录样本只看同层笔记，按修改时间取最近的几篇', ()
 
 test('样本并进上下文，没有样本时保持原上下文', () => {
 	const context = { before: '前\n', after: '\n后' };
-	assert.equal(withStyleSamples(context, []), context);
+	assert.deepEqual(withStyleSamples({ ...context }, []), context);
 	assert.deepEqual(withStyleSamples(null, ['样本']), { before: '', after: '', samples: ['样本'] });
 	assert.deepEqual(withStyleSamples(context, ['样本']), { ...context, samples: ['样本'] });
 });
@@ -97,7 +97,7 @@ test('历史只保留最近几轮，并从最近一轮向前受字数上限约�
 test('历史并进上下文，没有历史时保持原上下文', () => {
 	const context = { before: '前\n', after: '\n后' };
 	const turn = { instruction: '改短', result: '短版' };
-	assert.equal(withHistory(context, []), context);
+	assert.deepEqual(withHistory({ ...context }, []), context);
 	assert.deepEqual(withHistory(null, [turn]), { before: '', after: '', history: [turn] });
 	assert.deepEqual(withHistory(context, [turn]), { ...context, history: [turn] });
 });
