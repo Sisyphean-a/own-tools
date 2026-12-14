@@ -29,6 +29,11 @@
     "check:reddit": "npm run check -w log-viewer",
     "test:reddit": "npm test -w log-viewer",
     "watch:reddit": "npm run watch -w log-viewer",
-    "package:reddit": "npm run package -w log-viewer"
+    "package:reddit": "npm run package -w log-viewer",
+    "build:search": "npm run compile -w vscode-keywords-intersection",
+    "watch:search": "npm run watch -w vscode-keywords-intersection",
+    "lint:search": "npm run lint -w vscode-keywords-intersection",
+    "test:search": "npm test -w vscode-keywords-intersection",
+    "package:search": "npm run package -w vscode-keywords-intersection"
   }
 }

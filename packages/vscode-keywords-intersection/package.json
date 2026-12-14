@@ -1,0 +1,161 @@
+{
+  "name": "vscode-keywords-intersection",
+  "displayName": "关键词交集搜索",
+  "description": "在VSCode中提供多关键词交集搜索功能，快速筛选同时包含所有关键词的文件",
+  "version": "1.0.0",
+  "publisher": "xixifu",
+  "author": {
+    "name": "Xavier Nico",
+    "email": "xia362108178@gmail.com"
+  },
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Sisyphean-a/own-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sisyphean-a/own-tools.git",
+    "directory": "packages/vscode-keywords-intersection"
+  },
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Other",
+    "Snippets"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
+  "keywords": [
+    "search",
+    "intersection",
+    "keywords",
+    "文件搜索",
+    "关键词"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "intersectionSearch.searchKeywords",
+        "title": "交集搜索: 搜索多个关键词",
+        "category": "交集搜索",
+        "icon": "$(search)"
+      },
+      {
+        "command": "intersectionSearch.openWebview",
+        "title": "交集搜索: 打开搜索面板",
+        "category": "交集搜索",
+        "icon": "$(search-view)"
+      },
+      {
+        "command": "intersectionSearch.openFile",
+        "title": "打开文件",
+        "category": "交集搜索"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "intersectionSearchResults",
+          "name": "关键词交集搜索结果",
+          "when": "intersectionSearch:hasResults",
+          "icon": "$(search)"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "intersectionSearch.searchKeywords",
+          "when": "view == intersectionSearchResults",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "交集搜索",
+      "properties": {
+        "intersectionSearch.ignorePatterns": {
+          "type": "array",
+          "default": [
+            "**/node_modules/**",
+            "**/.git/**",
+            "**/dist/**",
+            "**/build/**",
+            "**/*.min.js",
+            "**/*.map"
+          ],
+          "description": "忽略搜索的文件或目录模式"
+        },
+        "intersectionSearch.caseSensitive": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否区分大小写"
+        },
+        "intersectionSearch.wholeWord": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否全字匹配"
+        },
+        "intersectionSearch.maxFileSize": {
+          "type": "number",
+          "default": 1024,
+          "description": "搜索文件的最大大小（KB），默认1024KB"
+        },
+        "intersectionSearch.includePatterns": {
+          "type": "array",
+          "default": [
+            "**/*.js",
+            "**/*.ts",
+            "**/*.jsx",
+            "**/*.jsp",
+            "**/*.tsx",
+            "**/*.vue",
+            "**/*.html",
+            "**/*.css",
+            "**/*.scss",
+            "**/*.less",
+            "**/*.json",
+            "**/*.md",
+            "**/*.txt",
+            "**/*.py",
+            "**/*.java",
+            "**/*.c",
+            "**/*.cpp",
+            "**/*.h",
+            "**/*.php",
+            "**/*.rb",
+            "**/*.go",
+            "**/*.rs",
+            "**/*.xml",
+            "**/*.yaml",
+            "**/*.yml"
+          ],
+          "description": "包含在搜索中的文件模式"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts",
+    "test": "npm run compile && node --test test/*.test.js",
+    "package": "vsce package --no-dependencies",
+    "build": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.74.0",
+    "@types/node": "16.x",
+    "@typescript-eslint/eslint-plugin": "^5.45.0",
+    "@typescript-eslint/parser": "^5.45.0",
+    "eslint": "^8.28.0",
+    "typescript": "^4.9.4",
+    "@vscode/vsce": "^3.2.1"
+  }
+}

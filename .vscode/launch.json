@@ -32,6 +32,14 @@
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-reddit-edition"],
       "outFiles": ["${workspaceFolder}/packages/vscode-reddit-edition/dist/**/*.js"],
       "preLaunchTask": "npm: build:reddit"
+    },
+    {
+      "name": "Run Keywords Intersection Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-keywords-intersection"],
+      "outFiles": ["${workspaceFolder}/packages/vscode-keywords-intersection/out/**/*.js"],
+      "preLaunchTask": "npm: build:search"
     }
   ]
 }

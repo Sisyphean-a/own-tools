@@ -7,5 +7,6 @@
 - `package:fusi-tools`：[Fusi Tools](packages/fusi-tools.md)，代码位置 `packages/vscode-fusi-tools/`；`src/features/` 下的功能是同一 VS Code 扩展的内部模块。修改命令、视图、设置或激活方式前先核对[清单与运行时边界](packages/fusi-tools.md#清单与运行时边界)。
 - `package:minimalist-dev-tracker`：[Minimalist Dev Tracker](packages/minimalist-dev-tracker.md)，代码位置 `packages/vscode-minimalist-dev-tracker/`；公开边界由包内 `package.json` 的命令与设置、`src/extension.js#activate` 和本地 SQLite 存储路径构成。领域映射：[context:activity-tracking](../requirements/contexts/activity-tracking.md)。
 - `package:log-viewer`：[Log Viewer（Reddit Edition）](packages/log-viewer.md)，代码位置 `packages/vscode-reddit-edition/`；公开边界由包内 `package.json` 的视图、命令与设置、`stealth-log:` 虚拟文档和 VS Code 存储/SecretStorage 构成。领域映射：[context:reddit-reading](../requirements/contexts/reddit-reading.md)。
+- `package:vscode-keywords-intersection`：[关键词交集搜索](packages/keywords-intersection.md)，代码位置 `packages/vscode-keywords-intersection/`；公开边界由 3 个命令、结果树、5 项设置和 Webview 搜索面板构成。领域映射：[context:keyword-search](../requirements/contexts/keyword-search.md)。
 
 先按代码路径定位包页；只有出现跨包契约时才建立 `architecture/shared/` 页面。

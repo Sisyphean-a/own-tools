@@ -24,6 +24,12 @@
       "script": "build:reddit",
       "group": "build",
       "problemMatcher": ["$tsc"]
+    },
+    {
+      "type": "npm",
+      "script": "build:search",
+      "group": "build",
+      "problemMatcher": ["$tsc"]
     }
   ]
 }
