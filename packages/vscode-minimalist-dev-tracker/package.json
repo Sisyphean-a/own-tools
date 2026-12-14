@@ -1,0 +1,71 @@
+{
+  "name": "minimalist-dev-tracker",
+  "displayName": "Minimalist Dev Tracker",
+  "description": "Privacy-first local coding activity tracker",
+  "version": "0.0.2",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sisyphean-a/own-tools.git",
+    "directory": "packages/vscode-minimalist-dev-tracker"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "minimalTracker.openDailyReport",
+        "title": "Minimal Tracker: Open Daily Report"
+      },
+      {
+        "command": "minimalTracker.migrateLegacyStorageData",
+        "title": "Minimal Tracker: Migrate Legacy Data to Shared Storage"
+      }
+    ],
+    "configuration": {
+      "title": "Minimalist Dev Tracker",
+      "properties": {
+        "minimalTracker.fileWatch.excludeGlobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Glob patterns (relative to tracked roots) to exclude from file activity watcher"
+        },
+        "minimalTracker.flushBeforeReport": {
+          "type": "boolean",
+          "default": true,
+          "description": "Flush active tracking sessions before opening daily report"
+        },
+        "minimalTracker.sharedStoragePath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional absolute directory path for shared tracker data across IDEs. Leave empty to use default shared path in user home (~/.minimalist-dev-tracker)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "vscode:prepublish": "npm run build",
+    "test": "node test/run-tests.js",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "sql.js": "^1.14.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.25.5"
+  }
+}

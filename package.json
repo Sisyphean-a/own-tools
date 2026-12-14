@@ -21,6 +21,9 @@
     "watch:fusi": "npm run watch -w fusi-tools",
     "lint:fusi": "npm run lint -w fusi-tools",
     "test:fusi": "npm test -w fusi-tools",
-    "package:fusi": "npm run vsix -w fusi-tools"
+    "package:fusi": "npm run vsix -w fusi-tools",
+    "test:tracker": "npm test -w minimalist-dev-tracker",
+    "build:tracker": "npm run build -w minimalist-dev-tracker",
+    "package:tracker": "npm run package -w minimalist-dev-tracker"
   }
 }

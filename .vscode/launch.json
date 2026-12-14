@@ -16,6 +16,14 @@
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-fusi-tools"],
       "outFiles": ["${workspaceFolder}/packages/vscode-fusi-tools/dist/**/*.js"],
       "preLaunchTask": "npm: build:fusi"
+    },
+    {
+      "name": "Run Minimalist Dev Tracker Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-minimalist-dev-tracker"],
+      "outFiles": ["${workspaceFolder}/packages/vscode-minimalist-dev-tracker/dist/**/*.js"],
+      "preLaunchTask": "npm: build:tracker"
     }
   ]
 }

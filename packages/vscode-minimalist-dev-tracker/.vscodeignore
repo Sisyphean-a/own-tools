@@ -1,0 +1,12 @@
+.git/**
+.github/**
+.codexpotter/**
+.vscode/**
+docs/**
+test/**
+scripts/**
+src/**
+node_modules/**
+.gitignore
+**/*.vsix
+**/*.log
