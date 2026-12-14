@@ -139,10 +139,6 @@
         "title": "加载更多"
       },
       {
-        "command": "logViewer.loadMoreComments",
-        "title": "加载更多评论"
-      },
-      {
         "command": "logViewer.openSettings",
         "title": "设置",
         "icon": "$(gear)"

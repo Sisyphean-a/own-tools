@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import { TranslationProvider } from '@/domain';
+import { isTranslationProvider } from '../translation/settings';
 
 export interface Config {
   subreddits: string[];
@@ -6,7 +8,7 @@ export interface Config {
   deepseekModel: string;
   openRouterApiKey: string;
   openRouterModel: string;
-  translationProvider: string;
+  translationProvider: TranslationProvider;
   cacheDuration: number; // 分钟
   wordWrapWidth: number;
   auth: {
@@ -20,6 +22,7 @@ export interface Config {
 export function getConfig(): Config {
   const config = vscode.workspace.getConfiguration('logViewer');
   const legacyAnonymous = config.get<boolean | undefined>('auth.anonymous');
+  const provider = config.get<string>('translationProvider', 'machine');
 
   return {
     subreddits: config.get<string[]>('subreddits', ['programming']),
@@ -27,7 +30,7 @@ export function getConfig(): Config {
     deepseekModel: config.get<string>('deepseekModel', 'deepseek-chat'),
     openRouterApiKey: config.get<string>('openRouterApiKey', ''),
     openRouterModel: config.get<string>('openRouterModel', 'qwen/qwen-2.5-7b-instruct'),
-    translationProvider: config.get<string>('translationProvider', 'machine'),
+    translationProvider: isTranslationProvider(provider) ? provider : 'machine',
     cacheDuration: config.get<number>('cacheDuration', 30),
     wordWrapWidth: config.get<number>('wordWrapWidth', 80),
     auth: {

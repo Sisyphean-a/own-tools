@@ -285,12 +285,23 @@ export class OAuthManager {
     return true;
   }
 
-  private async handleTokenResponse(data: any) {
-    this.accessToken = data.access_token;
-    this.tokenExpiry = Date.now() + (data.expires_in * 1000) - 60000; // Buffer 1 min
+  private async handleTokenResponse(data: unknown): Promise<void> {
+    if (typeof data !== 'object' || data === null || !('access_token' in data)) {
+      throw new Error('令牌响应缺少 access_token');
+    }
 
-    if (data.refresh_token) {
-      await this.context.secrets.store(OAuthManager.KEY_REFRESH_TOKEN, data.refresh_token);
+    const payload = data as Record<string, unknown>;
+    const accessToken = payload.access_token;
+    if (typeof accessToken !== 'string') {
+      throw new Error('令牌响应中的 access_token 必须是字符串');
+    }
+
+    const expiresIn = typeof payload.expires_in === 'number' ? payload.expires_in : 3600;
+    this.accessToken = accessToken;
+    this.tokenExpiry = Date.now() + expiresIn * 1000 - 60000; // Buffer 1 min
+
+    if (typeof payload.refresh_token === 'string') {
+      await this.context.secrets.store(OAuthManager.KEY_REFRESH_TOKEN, payload.refresh_token);
     }
   }
 

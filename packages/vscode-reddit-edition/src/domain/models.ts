@@ -28,3 +28,11 @@ export interface TranslatedComment {
   body: string;
   replies: TranslatedComment[];
 }
+
+export type TranslationProvider = 'machine' | 'deepseek' | 'openrouter';
+
+export interface TranslationSettings {
+  provider: TranslationProvider;
+  apiKey: string;
+  model: string;
+}

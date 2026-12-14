@@ -1,111 +1,124 @@
 import * as vscode from 'vscode';
-import { searchKeywordsIntersection, openFileAndHighlight } from './search';
-import { showSearchResults, showDetailedResults, SearchResultTreeProvider, OutputChannelManager } from './resultView';
-import { SearchWebviewPanel } from './webviewPanel';
+import { SearchService } from './search/searchService';
+import { ResultPresenter } from './presentation/resultPresenter';
+import { SearchResultTreeProvider } from './presentation/treeProvider';
+import { SearchWebviewPanel } from './presentation/webviewPanel';
+import { openFileAndHighlight } from './presentation/openFile';
+import { SearchResult } from './types';
 
-/**
- * 扩展激活时调用
- */
-export function activate(context: vscode.ExtensionContext) {
-    console.log('关键词交集搜索扩展已激活');
+const OUTPUT_NAME = '关键词交集搜索';
 
-    // 创建树视图提供器
-    const treeProvider = new SearchResultTreeProvider();
+export function activate(context: vscode.ExtensionContext): void {
+  const output = vscode.window.createOutputChannel(OUTPUT_NAME);
+  const searchService = new SearchService((line) => output.appendLine(line));
+  const presenter = new ResultPresenter(output);
+  const treeProvider = new SearchResultTreeProvider();
+  const treeView = vscode.window.createTreeView('intersectionSearchResults', {
+    treeDataProvider: treeProvider,
+    showCollapseAll: true
+  });
 
-    // 注册树视图
-    const treeView = vscode.window.createTreeView('intersectionSearchResults', {
-        treeDataProvider: treeProvider,
-        showCollapseAll: true
-    });
-
-    // 注册搜索命令
-    const searchCommand = vscode.commands.registerCommand('intersectionSearch.searchKeywords', async () => {
-        try {
-            // 显示输入框让用户输入关键词
-            const input = await vscode.window.showInputBox({
-                prompt: '请输入关键词（多个词用空格分隔，例如：项目代码 项目名称）',
-                placeHolder: '关键词1 关键词2 关键词3...',
-                validateInput: (value) => {
-                    if (!value || value.trim().length === 0) {
-                        return '请输入至少一个关键词';
-                    }
-                    const keywords = value.trim().split(/\s+/);
-                    if (keywords.length < 2) {
-                        return '请输入至少两个关键词以进行交集搜索';
-                    }
-                    return null;
-                }
-            });
-
-            if (!input) {
-                return; // 用户取消了输入
-            }
-
-            // 解析关键词
-            const keywords = input.trim().split(/\s+/).filter(k => k.length > 0);
-            
-            if (keywords.length < 2) {
-                vscode.window.showWarningMessage('请输入至少两个关键词进行交集搜索');
-                return;
-            }
-
-            // 显示进度条
-            await vscode.window.withProgress({
-                location: vscode.ProgressLocation.Notification,
-                title: `正在搜索包含所有关键词的文件...`,
-                cancellable: true
-            }, async (progress, token) => {
-                try {
-                    // 执行搜索
-                    const results = await searchKeywordsIntersection(keywords, progress, token);
-                    
-                    if (token.isCancellationRequested) {
-                        return;
-                    }
-
-                    // 显示搜索结果
-                    await showSearchResults(keywords, results);
-
-                    // 更新树视图
-                    treeProvider.updateResults(keywords, results);
-
-                    // 显示详细结果到输出面板（不自动显示）
-                    showDetailedResults(keywords, results, false);
-
-                } catch (error) {
-                    console.error('搜索过程中发生错误:', error);
-                    vscode.window.showErrorMessage(`搜索失败: ${error instanceof Error ? error.message : '未知错误'}`);
-                }
-            });
-
-        } catch (error) {
-            console.error('命令执行失败:', error);
-            vscode.window.showErrorMessage(`命令执行失败: ${error instanceof Error ? error.message : '未知错误'}`);
+  context.subscriptions.push(
+    output,
+    treeView,
+    treeProvider,
+    new vscode.Disposable(() => SearchWebviewPanel.currentPanel?.dispose()),
+    vscode.commands.registerCommand('intersectionSearch.searchKeywords', () =>
+      runSearchCommand(searchService, presenter, treeProvider, output)
+    ),
+    vscode.commands.registerCommand('intersectionSearch.openWebview', () => {
+      SearchWebviewPanel.createOrShow(
+        context.extensionUri,
+        searchService,
+        presenter,
+        treeProvider
+      );
+    }),
+    vscode.commands.registerCommand(
+      'intersectionSearch.openFile',
+      async (filePath: unknown, keywords: unknown, searchResult?: SearchResult) => {
+        if (typeof filePath !== 'string') {
+          return;
         }
-    });
-
-    // 注册webview面板命令
-    const webviewCommand = vscode.commands.registerCommand('intersectionSearch.openWebview', () => {
-        SearchWebviewPanel.createOrShow(context.extensionUri, treeProvider);
-    });
-
-    // 注册打开文件命令
-    const openFileCommand = vscode.commands.registerCommand('intersectionSearch.openFile',
-        async (filePath: string, keywords: string[], searchResult: any) => {
-            await openFileAndHighlight(filePath, keywords, searchResult);
-        }
-    );
-
-    // 将命令添加到订阅列表
-    context.subscriptions.push(searchCommand, webviewCommand, openFileCommand, treeView);
+        await openFileAndHighlight(filePath, normalizeKeywords(keywords), searchResult);
+      }
+    )
+  );
 }
 
-/**
- * 扩展停用时调用
- */
-export function deactivate() {
-    console.log('关键词交集搜索扩展已停用');
+export function deactivate(): void {
+  // 资源由 context.subscriptions 释放
+}
 
-    // 清理输出通道
-    OutputChannelManager.getInstance().dispose();
+async function runSearchCommand(
+  searchService: SearchService,
+  presenter: ResultPresenter,
+  treeProvider: SearchResultTreeProvider,
+  output: vscode.OutputChannel
+): Promise<void> {
+  const input = await vscode.window.showInputBox({
+    prompt: '请输入关键词（多个词用空格分隔，例如：项目代码 项目名称）',
+    placeHolder: '关键词1 关键词2 关键词3...',
+    validateInput: (value) => {
+      const keywords = parseKeywords(value);
+      if (keywords.length === 0) {
+        return '请输入至少一个关键词';
+      }
+      return keywords.length < 2 ? '请输入至少两个关键词以进行交集搜索' : null;
+    }
+  });
+
+  if (!input) {
+    return;
+  }
+
+  const keywords = parseKeywords(input);
+  if (keywords.length < 2) {
+    void vscode.window.showWarningMessage('请输入至少两个关键词进行交集搜索');
+    return;
+  }
+
+  await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: '正在搜索包含所有关键词的文件...',
+      cancellable: true
+    },
+    async (progress, token) => {
+      try {
+        const results = await searchService.search(
+          keywords,
+          { report: (message, increment) => progress.report({ message, increment }) },
+          token
+        );
+        if (token.isCancellationRequested) {
+          return;
+        }
+
+        treeProvider.updateResults(keywords, results);
+        void vscode.commands.executeCommand(
+          'setContext',
+          'intersectionSearch:hasResults',
+          results.length > 0
+        );
+        presenter.showDetails(keywords, results, false);
+        await presenter.showQuickPick(keywords, results);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '未知错误';
+        output.appendLine(`搜索失败: ${message}`);
+        void vscode.window.showErrorMessage(`搜索失败: ${message}`);
+      }
+    }
+  );
+}
+
+function parseKeywords(value: string): string[] {
+  return value.trim().split(/\s+/).filter(Boolean);
+}
+
+function normalizeKeywords(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((item): item is string => typeof item === 'string');
 }

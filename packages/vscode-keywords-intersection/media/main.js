@@ -817,7 +817,7 @@ function generatePreviewHtml(preview) {
             <div class="preview-snippet">
                 <div class="preview-snippet-header">
                     <span class="preview-line-range">第 ${snippet.startLine}-${snippet.endLine} 行</span>
-                    <span class="preview-keywords">匹配: ${snippet.matchedKeywords.join(', ')}</span>
+                    <span class="preview-keywords">匹配: ${snippet.matchedKeywords.map(escapeHtml).join(', ')}</span>
                 </div>
                 <div class="preview-content">
                     <pre><code>${snippet.highlightedContent}</code></pre>

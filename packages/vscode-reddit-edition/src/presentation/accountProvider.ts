@@ -1,20 +1,22 @@
 import * as vscode from 'vscode';
-import { OAuthManager } from '@/infrastructure/auth/oauthManager';
 import { RedditClient } from '@/infrastructure/reddit/redditClient';
 import { TokenTracker } from '@/infrastructure/utils/tokenTracker';
 
 export class AccountProvider implements vscode.TreeDataProvider<AccountItem> {
   private _onDidChangeTreeData: vscode.EventEmitter<AccountItem | undefined | null | void> = new vscode.EventEmitter<AccountItem | undefined | null | void>();
   readonly onDidChangeTreeData: vscode.Event<AccountItem | undefined | null | void> = this._onDidChangeTreeData.event;
+  private readonly tokenSubscription?: vscode.Disposable;
 
   constructor(
-    private oauthManager: OAuthManager,
     private client: RedditClient,
     private tokenTracker?: TokenTracker
   ) {
-    if (this.tokenTracker) {
-        this.tokenTracker.onDidChange(() => this.refresh());
-    }
+    this.tokenSubscription = this.tokenTracker?.onDidChange(() => this.refresh());
+  }
+
+  dispose(): void {
+    this.tokenSubscription?.dispose();
+    this._onDidChangeTreeData.dispose();
   }
 
   refresh(): void {
@@ -94,7 +96,7 @@ export class AccountProvider implements vscode.TreeDataProvider<AccountItem> {
     // Token Tracker
     if (this.tokenTracker) {
         const tokens = this.tokenTracker.totalTokens;
-        const tokenItem = new AccountItem(`本此会话预估消耗 Token: ${tokens}`, vscode.TreeItemCollapsibleState.None, 'graph', 'info');
+        const tokenItem = new AccountItem(`本次会话预估消耗 Token: ${tokens}`, vscode.TreeItemCollapsibleState.None, 'graph', 'info');
         tokenItem.tooltip = "基于 API 返回的 Usage 统计，重启后重置";
         items.push(tokenItem);
     }

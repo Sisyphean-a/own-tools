@@ -1,27 +1,51 @@
 import * as vscode from 'vscode';
 
 export class Logger {
-    private static _outputChannel: vscode.OutputChannel;
+  private static outputChannel?: vscode.OutputChannel;
 
-    public static initialize(context: vscode.ExtensionContext, name: string) {
-        this._outputChannel = vscode.window.createOutputChannel(name);
-        context.subscriptions.push(this._outputChannel);
-    }
+  static initialize(context: vscode.ExtensionContext, name: string): void {
+    this.outputChannel = vscode.window.createOutputChannel(name);
+    context.subscriptions.push(this.outputChannel);
+  }
 
-    public static log(message: string, ...args: any[]) {
-        const timestamp = new Date().toLocaleTimeString();
-        const formattedArgs = args.length > 0 ? ' ' + args.map(arg => JSON.stringify(arg, null, 2)).join(' ') : '';
-        this._outputChannel.appendLine(`[${timestamp}] [INFO] ${message}${formattedArgs}`);
-    }
+  static log(message: string, ...args: unknown[]): void {
+    this.append('INFO', `${message}${formatArgs(args)}`);
+  }
 
-    public static error(message: string, error?: any) {
-        const timestamp = new Date().toLocaleTimeString();
-        const errorStack = error instanceof Error ? error.stack : JSON.stringify(error, null, 2);
-        this._outputChannel.appendLine(`[${timestamp}] [ERROR] ${message} ${errorStack || ''}`);
-        this._outputChannel.show(true); // Bring to front on error
-    }
+  static error(message: string, error?: unknown): void {
+    this.append('ERROR', `${message} ${formatError(error)}`);
+    this.outputChannel?.show(true);
+  }
 
-    public static show() {
-        this._outputChannel.show();
+  static show(): void {
+    this.outputChannel?.show();
+  }
+
+  private static append(level: string, message: string): void {
+    const line = `[${new Date().toLocaleTimeString()}] [${level}] ${message}`;
+    if (!this.outputChannel) {
+      console.error(line);
+      return;
     }
+    this.outputChannel.appendLine(line);
+  }
+}
+
+function formatArgs(args: readonly unknown[]): string {
+  return args.length > 0 ? ` ${args.map(stringify).join(' ')}` : '';
+}
+
+function formatError(error: unknown): string {
+  if (error instanceof Error) {
+    return error.stack ?? error.message;
+  }
+  return error === undefined ? '' : stringify(error);
+}
+
+function stringify(value: unknown): string {
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
 }

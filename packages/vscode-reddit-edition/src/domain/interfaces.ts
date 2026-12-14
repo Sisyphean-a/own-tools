@@ -1,4 +1,4 @@
-import { RedditPost, RedditComment, TranslatedPost } from './models';
+import { RedditPost, RedditComment, TranslatedPost, TranslationSettings } from './models';
 
 export interface IRedditClient {
   fetchSubreddit(subreddit: string, after?: string): Promise<{
@@ -32,6 +32,6 @@ export interface ITranslationService {
   ): Promise<TranslatedPost>;
   translateTitles(titles: string[]): Promise<string[]>;
   translatePostFast(post: RedditPost, comments: RedditComment[]): Promise<TranslatedPost>;
-  updateConfig(apiKey: string, modelName: string, provider: string): void;
+  updateConfig(settings: TranslationSettings): void;
   getProviderName(): string;
 }

@@ -1,54 +1,68 @@
-import { RedditPost, RedditComment, TranslatedPost, TranslatedComment, ITranslationService, TranslationProgress } from "@/domain";
-import { Logger } from "@/infrastructure/utils/logger";
-import { ITranslationStrategy, MachineStrategy, DeepSeekStrategy, OpenRouterStrategy } from "./translationStrategies";
-import { TokenTracker } from "@/infrastructure/utils/tokenTracker";
+import {
+  ITranslationService,
+  RedditComment,
+  RedditPost,
+  TranslatedComment,
+  TranslatedPost,
+  TranslationProgress,
+  TranslationProvider,
+  TranslationSettings
+} from '@/domain';
+import { Logger } from '@/infrastructure/utils/logger';
+import { TokenTracker } from '@/infrastructure/utils/tokenTracker';
+import {
+  DeepSeekStrategy,
+  ITranslationStrategy,
+  MachineStrategy,
+  OpenRouterStrategy
+} from './translationStrategies';
 
 export class Translator implements ITranslationService {
+  private settings: TranslationSettings;
   private strategy: ITranslationStrategy;
-  private machineStrategy: MachineStrategy; // Fallback
+  private readonly machineStrategy = new MachineStrategy();
 
   constructor(
-    private apiKey: string, 
-    private modelName: string, 
-    private provider: string = 'machine',
-    private tokenTracker?: TokenTracker
+    settings: TranslationSettings,
+    private readonly tokenTracker?: TokenTracker
   ) {
-    this.machineStrategy = new MachineStrategy(); // Always keep machine ready for fallback
+    this.settings = settings;
     this.strategy = this.createStrategy();
   }
 
-  updateConfig(apiKey: string, modelName: string, provider: string) {
-    this.apiKey = apiKey;
-    this.modelName = modelName;
-    this.provider = provider;
+  updateConfig(settings: TranslationSettings): void {
+    this.settings = settings;
     this.strategy = this.createStrategy();
-    Logger.log(`Translator config updated: Strategy=${provider}, Model=${modelName}`);
+    Logger.log(`Translator config updated: Strategy=${settings.provider}, Model=${settings.model}`);
   }
 
-  getProviderName(): string {
-    return this.provider;
+  getProviderName(): TranslationProvider {
+    return this.settings.provider;
   }
 
   private createStrategy(): ITranslationStrategy {
-
-    if (this.provider === 'deepseek' && this.apiKey) {
-      return new DeepSeekStrategy(this.apiKey, this.modelName);
+    if (this.settings.provider === 'deepseek' && this.settings.apiKey) {
+      return new DeepSeekStrategy(this.settings);
     }
-    if (this.provider === 'openrouter' && this.apiKey) {
-      return new OpenRouterStrategy(this.apiKey, this.modelName);
+    if (this.settings.provider === 'openrouter' && this.settings.apiKey) {
+      return new OpenRouterStrategy(this.settings);
     }
     return this.machineStrategy;
   }
 
   async translatePost(post: RedditPost, comments: RedditComment[]): Promise<TranslatedPost> {
     try {
-      return await this.strategy.translatePost(post, comments, (t) => this.tokenTracker?.addUsage(t));
+      return await this.strategy.translatePost(
+        post,
+        comments,
+        (tokens) => this.tokenTracker?.addUsage(tokens)
+      );
     } catch (error) {
-       Logger.error("Translation strategy failed, switching to fallback...", error);
-       if (this.strategy !== this.machineStrategy) {
-         return this.machineStrategy.translatePost(post, comments);
-       }
-       throw error;
+      Logger.error('Translation strategy failed, switching to machine fallback.', error);
+      if (this.strategy !== this.machineStrategy) {
+        return this.machineStrategy.translatePost(post, comments);
+      }
+      throw error;
     }
   }
 
@@ -57,44 +71,50 @@ export class Translator implements ITranslationService {
     comments: RedditComment[],
     onProgress: (progress: TranslationProgress) => void
   ): Promise<TranslatedPost> {
-    // 如果当前策略支持流式，使用流式；否则降级到机械翻译流式
     if (this.strategy.translatePostStream) {
       try {
-        return await this.strategy.translatePostStream(post, comments, onProgress, (t) => this.tokenTracker?.addUsage(t));
+        return await this.strategy.translatePostStream(
+          post,
+          comments,
+          onProgress,
+          (tokens) => this.tokenTracker?.addUsage(tokens)
+        );
       } catch (error) {
-        Logger.error("Stream translation failed, switching to fallback...", error);
+        Logger.error('Stream translation failed, switching to machine fallback.', error);
       }
     }
-    // AI 策略不支持流式，或失败时，使用机械翻译的流式
+
     return this.machineStrategy.translatePostStream(post, comments, onProgress);
   }
 
   async translateTitles(titles: string[]): Promise<string[]> {
     try {
       return await this.strategy.translateTitles(titles);
-    } catch (error) {
-       // Fallback silently for titles to avoid UI noise
-       return this.machineStrategy.translateTitles(titles);
+    } catch {
+      // 标题失败时静默保留原文，避免列表被错误提示打断
+      return this.machineStrategy.translateTitles(titles);
     }
   }
 
-  // 快速翻译模式：直接返回原文结构，用于占位
+  /**
+   * 首次打开文档的占位内容：保持结构与原文，后台翻译完成后再刷新。
+   */
   async translatePostFast(
     post: RedditPost,
-    comments: RedditComment[],
+    comments: RedditComment[]
   ): Promise<TranslatedPost> {
-    const mapComments = (cmts: RedditComment[]): TranslatedComment[] => {
-      return cmts.map((c) => ({
-        author: c.author,
-        body: c.body,
-        replies: c.replies ? mapComments(c.replies) : [],
-      }));
-    };
-
     return {
       title: post.title,
       selftext: post.selftext,
-      comments: mapComments(comments),
+      comments: mapComments(comments)
     };
   }
+}
+
+function mapComments(comments: readonly RedditComment[]): TranslatedComment[] {
+  return comments.map((comment) => ({
+    author: comment.author,
+    body: comment.body,
+    replies: mapComments(comment.replies ?? [])
+  }));
 }

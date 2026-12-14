@@ -16,11 +16,13 @@ scope: package:vscode-keywords-intersection
 
 ## 组成与依赖
 
-- **入口**：`src/extension.ts#activate` 注册结果树、搜索命令、Webview 命令和打开文件命令；停用时释放输出通道。
-- **搜索**：`src/search.ts#searchKeywordsIntersection` 优先调用 ripgrep，失败时回退 JavaScript 搜索；`findAllFiles` 按包含模式枚举文件，`containsAllKeywords` 做最终交集校验。
-- **工具**：`src/utils.ts` 提供配置读取、关键词匹配、忽略模式、匹配位置和预览片段生成。
-- **展示**：`src/resultView.ts` 负责快速选择器、输出面板和资源管理器树；`src/webviewPanel.ts` 与 `media/` 提供搜索面板、分页、过滤、预览和配置编辑。
-- **构建**：`tsc` 输出到 `out/`，VSIX 不包含运行时 npm 依赖。
+- **入口**：`src/extension.ts#activate` 组装输出通道、`SearchService`、`ResultPresenter`、结果树和命令；停用时由 `context.subscriptions` 释放资源。
+- **配置**：`src/config.ts` 读取 5 项设置，并校验 Webview 提交的配置类型；配置只在全局级别写入。
+- **搜索**：`src/search/searchService.ts` 编排 ripgrep 与 JavaScript 两条路径；`fileScanner.ts` 用同一套关键词校验生成结果和预览，`matcher.ts` 同时负责命中判断与位置计算；`glob.ts` 负责忽略模式。
+- **ripgrep**：`src/search/ripgrep.ts` 定位 VS Code 内置或系统可执行文件，使用 `--fixed-strings` 保证字面量语义；失败或不可用时回退 JavaScript 枚举。
+- **展示**：`src/presentation/resultPresenter.ts` 负责快速选择器与输出面板，`treeProvider.ts` 负责资源管理器树，`webviewPanel.ts` 负责面板消息与 HTML，`openFile.ts` 统一打开与高亮。
+- **预览**：`src/search/preview.ts` 先转义文件内容再包裹关键词标记，预览 HTML 不直接包含原始文件内容。
+- **构建**：`tsc` 输出到 `out/`，编译前清理旧产物；VSIX 不包含运行时 npm 依赖。
 
 ## 关联约束
 

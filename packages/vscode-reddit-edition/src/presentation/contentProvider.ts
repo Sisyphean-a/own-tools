@@ -1,104 +1,111 @@
-import * as vscode from "vscode";
-import { IRedditClient, ITranslationService, RedditPost, TranslatedPost } from "@/domain";
-import { CacheManager } from "@/infrastructure/utils/cache";
-import { Config } from "@/infrastructure/utils/config";
-import { LogPresenter } from "./logPresenter";
+import * as vscode from 'vscode';
+import {
+  IRedditClient,
+  ITranslationService,
+  RedditComment,
+  RedditPost,
+  TranslatedPost
+} from '@/domain';
+import { CacheManager } from '@/infrastructure/utils/cache';
+import { Logger } from '@/infrastructure/utils/logger';
+import { LogPresenter } from './logPresenter';
+import { parseLogUri, translationCacheKey } from './logUri';
 
 export class LogContentProvider implements vscode.TextDocumentContentProvider {
-  private _onDidChange = new vscode.EventEmitter<vscode.Uri>();
-  readonly onDidChange = this._onDidChange.event;
+  private readonly changeEmitter = new vscode.EventEmitter<vscode.Uri>();
+  readonly onDidChange = this.changeEmitter.event;
+  private readonly backgroundTranslations = new Map<string, Promise<void>>();
 
   constructor(
-    private client: IRedditClient,
-    private translator: ITranslationService,
-    private cache: CacheManager,
-    private presenter: LogPresenter,
-    private config: Config,
-  ) {
-    this.updateTranslator();
-  }
+    private readonly client: IRedditClient,
+    private readonly translator: ITranslationService,
+    private readonly cache: CacheManager,
+    private readonly presenter: LogPresenter
+  ) {}
 
   async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
-    const pathParts = uri.path.split("/");
-    if (pathParts.length < 4) {
-      return "无效的日志路径。";
+    const target = parseLogUri(uri);
+    if (!target) {
+      return '无效的日志路径。';
     }
 
-    const subreddit = pathParts[2];
-    const filename = pathParts[3];
-    const postId = filename.replace(".log", "");
-
-    const cacheKey = `trans:${postId}`;
-    const cached = this.cache.get<string>(cacheKey);
+    const cacheKey = translationCacheKey(target.postId);
+    const cached = await this.cache.get<string>(cacheKey);
     if (cached) {
       return cached;
     }
 
     try {
-      const { post, comments } = await this.client.fetchPost(subreddit, postId);
-
-      // Trigger background detailed translation
-      this.triggerBackgroundTranslation(uri, post, comments as any[]); // TODO: Fix Model types match
-
-      // Return fast translation immediately
-      const translated = await this.translator.translatePostFast(
-        post,
-        comments as any[],
-      );
-      const provider = this.translator.getProviderName();
-      return this.presenter.render(post, translated, provider + " (Fast)");
-    } catch (e) {
-      return `[ERROR] 0x0001 数据解码失败 | 时间戳: ${Date.now()}\n[TRACE] 模块: ContentDecoder | 状态: FAILED\n[DETAILS] ${e}`;
+      const { post, comments } = await this.client.fetchPost(target.subreddit, target.postId);
+      this.scheduleBackgroundTranslation(uri, post, comments);
+      const placeholder = await this.translator.translatePostFast(post, comments);
+      return this.presenter.render(post, placeholder, `${this.translator.getProviderName()} (Fast)`);
+    } catch (error) {
+      Logger.error(`Failed to load post ${target.postId}`, error);
+      return `[ERROR] 0x0001 数据解码失败 | 时间戳: ${Date.now()}\n`
+        + '[TRACE] 模块: ContentDecoder | 状态: FAILED\n'
+        + `[DETAILS] ${error instanceof Error ? error.message : String(error)}`;
     }
   }
 
-  private async triggerBackgroundTranslation(
+  update(uri: vscode.Uri): void {
+    this.changeEmitter.fire(uri);
+  }
+
+  updateConfig(wordWrapWidth: number): void {
+    this.presenter.updateConfig(wordWrapWidth);
+  }
+
+  dispose(): void {
+    this.changeEmitter.dispose();
+  }
+
+  private scheduleBackgroundTranslation(
     uri: vscode.Uri,
     post: RedditPost,
-    comments: any[],
-  ) {
-    try {
-      await this.translator.translatePostStream(post, comments, (progress) => {
-        const provider = this.translator.getProviderName();
-        const content = this.presenter.render(post, progress.translated, provider);
-        this.cache.set(`trans:${post.id}`, content);
-        this._onDidChange.fire(uri);
+    comments: RedditComment[]
+  ): void {
+    const cacheKey = translationCacheKey(post.id);
+    if (this.backgroundTranslations.has(cacheKey)) {
+      return;
+    }
+
+    const task = this.translateInBackground(uri, post, comments, cacheKey)
+      .finally(() => {
+        this.backgroundTranslations.delete(cacheKey);
       });
-    } catch (e) {
-      console.error("Background translation failed", e);
+    this.backgroundTranslations.set(cacheKey, task);
+  }
+
+  private async translateInBackground(
+    uri: vscode.Uri,
+    post: RedditPost,
+    comments: RedditComment[],
+    cacheKey: string
+  ): Promise<void> {
+    try {
+      let lastRendered = '';
+      const translated = await this.translator.translatePostStream(
+        post,
+        comments,
+        (progress) => {
+          lastRendered = this.renderAndFire(uri, post, progress.translated);
+        }
+      );
+
+      const content = this.presenter.render(post, translated, this.translator.getProviderName());
+      await this.cache.set(cacheKey, content);
+      if (content !== lastRendered) {
+        this.changeEmitter.fire(uri);
+      }
+    } catch (error) {
+      Logger.error(`Background translation failed for ${post.id}`, error);
     }
   }
 
-  update(uri: vscode.Uri) {
-    this._onDidChange.fire(uri);
-  }
-
-  loadMoreComments(uri: vscode.Uri) {
-    // Logic to fetch more and update
-  }
-
-  updateConfig(config: Config) {
-    this.config = config;
-    this.presenter.updateConfig(config.wordWrapWidth);
-    this.updateTranslator();
-  }
-
-  private updateTranslator() {
-    let apiKey = '';
-    let model = '';
-    
-    switch (this.config.translationProvider) {
-
-      case 'deepseek':
-        apiKey = this.config.deepseekApiKey;
-        model = this.config.deepseekModel;
-        break;
-      case 'openrouter':
-        apiKey = this.config.openRouterApiKey;
-        model = this.config.openRouterModel;
-        break;
-    }
-
-    this.translator.updateConfig(apiKey, model, this.config.translationProvider);
+  private renderAndFire(uri: vscode.Uri, post: RedditPost, translated: TranslatedPost): string {
+    const content = this.presenter.render(post, translated, this.translator.getProviderName());
+    this.changeEmitter.fire(uri);
+    return content;
   }
 }
