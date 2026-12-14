@@ -1,0 +1,7 @@
+src/
+test/
+resources/icon.svg
+tsconfig.json
+dist/*.map
+*.vsix
+.gitignore

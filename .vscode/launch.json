@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Usage Peek Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-usage-peek"],
+      "outFiles": ["${workspaceFolder}/packages/vscode-usage-peek/dist/**/*.js"],
+      "preLaunchTask": "npm: build:usage"
+    },
+    {
+      "name": "Run Fusi Tools Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-fusi-tools"],
+      "outFiles": ["${workspaceFolder}/packages/vscode-fusi-tools/dist/**/*.js"],
+      "preLaunchTask": "npm: build:fusi"
+    }
+  ]
+}

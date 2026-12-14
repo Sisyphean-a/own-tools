@@ -12,6 +12,15 @@
     "build:svg": "npm run build -w packages/obsidian-svg-preview",
     "install:svg": "npm run build:svg && node scripts/install-obsidian-plugin.mjs --package obsidian-svg-preview",
     "test:svg": "npm run test -w packages/obsidian-svg-preview",
-    "lint:svg": "npm run lint -w packages/obsidian-svg-preview"
+    "lint:svg": "npm run lint -w packages/obsidian-svg-preview",
+    "build:usage": "npm run build -w usage-peek",
+    "check:usage": "npm run check -w usage-peek",
+    "test:usage": "npm test -w usage-peek",
+    "package:usage": "npm run package -w usage-peek",
+    "build:fusi": "npm run build -w fusi-tools",
+    "watch:fusi": "npm run watch -w fusi-tools",
+    "lint:fusi": "npm run lint -w fusi-tools",
+    "test:fusi": "npm test -w fusi-tools",
+    "package:fusi": "npm run vsix -w fusi-tools"
   }
 }

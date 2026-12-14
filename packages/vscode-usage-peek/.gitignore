@@ -1,0 +1,7 @@
+.codegraph/
+node_modules/
+dist/
+dist-types/
+*.vsix
+*.log
+.DS_Store

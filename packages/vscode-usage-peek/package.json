@@ -1,0 +1,149 @@
+{
+  "name": "usage-peek",
+  "displayName": "Usage Peek",
+  "description": "在函数声明、Vue 组件和 emit 事件上查看使用位置，并跳转到静态资源来源。",
+  "version": "0.1.0",
+  "publisher": "usage-peek",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sisyphean-a/own-tools.git",
+    "directory": "packages/vscode-usage-peek"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:vue",
+    "onCommand:usagePeek.showUsages",
+    "onCommand:usagePeek.showComponentUsages",
+    "onCommand:usagePeek.showEmitListeners",
+    "onCommand:usagePeek.clearCache",
+    "onCommand:usagePeek.openLogs"
+  ],
+  "main": "./dist/extension.js",
+  "icon": "resources/icon.png",
+  "contributes": {
+    "commands": [
+      {
+        "command": "usagePeek.showUsages",
+        "title": "Usage Peek: Show Usages"
+      },
+      {
+        "command": "usagePeek.showComponentUsages",
+        "title": "Usage Peek: Show Component Usages"
+      },
+      {
+        "command": "usagePeek.showEmitListeners",
+        "title": "Usage Peek: Show Emit Listeners"
+      },
+      {
+        "command": "usagePeek.clearCache",
+        "title": "Usage Peek: Clear Cache"
+      },
+      {
+        "command": "usagePeek.openLogs",
+        "title": "Usage Peek: Open Logs"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "usagePeek.showUsages",
+          "when": "editorLangId == typescript || editorLangId == typescriptreact || editorLangId == vue",
+          "group": "navigation@20"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "usagePeek.showUsages",
+        "key": "ctrl+alt+u",
+        "mac": "cmd+alt+u",
+        "when": "editorTextFocus && (editorLangId == typescript || editorLangId == typescriptreact || editorLangId == vue)"
+      }
+    ],
+    "configuration": {
+      "title": "Usage Peek",
+      "properties": {
+        "usagePeek.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Usage Peek."
+        },
+        "usagePeek.vue.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Vue component and emit lookups."
+        },
+        "usagePeek.functions.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable TypeScript function usage lookup."
+        },
+        "usagePeek.components.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Vue component usage lookup."
+        },
+        "usagePeek.emits.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Vue emit listener lookup."
+        },
+        "usagePeek.singleResultBehavior": {
+          "type": "string",
+          "enum": [
+            "goto",
+            "peek"
+          ],
+          "default": "goto",
+          "description": "Choose whether one result opens directly or in the native references Peek."
+        },
+        "usagePeek.excludeDeclaration": {
+          "type": "boolean",
+          "default": true,
+          "description": "Exclude the selected declaration from function results."
+        },
+        "usagePeek.excludeImports": {
+          "type": "boolean",
+          "default": true,
+          "description": "Exclude TypeScript import references from function results."
+        },
+        "usagePeek.showStatusMessage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a short status message when no supported usage is found."
+        },
+        "usagePeek.cache.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Cache parsed Vue files until their content changes."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --alias:@vue/compiler-sfc=@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js --legal-comments=eof --sourcemap --outfile=dist/extension.js",
+    "watch": "npm run build -- --watch",
+    "check": "tsc --noEmit",
+    "test": "tsx --test test/**/*.test.ts",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@vue/compiler-dom": "^3.5.13",
+    "@vue/compiler-sfc": "^3.5.13",
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2"
+  }
+}

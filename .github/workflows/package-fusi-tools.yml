@@ -1,0 +1,31 @@
+name: Package Fusi Tools
+
+on:
+  push:
+    branches:
+      - "*"
+    paths:
+      - "packages/vscode-fusi-tools/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/package-fusi-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run package:fusi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fusi-tools-vsix
+          path: packages/vscode-fusi-tools/*.vsix
+          if-no-files-found: error

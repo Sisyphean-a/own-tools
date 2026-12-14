@@ -1,0 +1,57 @@
+{
+  "name": "fusi-tools",
+  "publisher": "xixifu",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sisyphean-a/own-tools.git",
+    "directory": "packages/vscode-fusi-tools"
+  },
+  "displayName": "Fusi Tools",
+  "description": "即插即用的 VS Code 效率工具箱 (Fusi Tools)",
+  "version": "1.0.0",
+  "icon": "images/icon.png",
+  "engines": {
+    "vscode": "^1.104.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "build": "npm run generate:manifest && webpack",
+    "vsix": "vsce package --no-dependencies",
+    "watch": "npm run generate:manifest && webpack --watch",
+    "package": "npm run generate:manifest && webpack --mode production --devtool hidden-source-map",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run build && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test",
+    "generate:manifest": "node scripts/generate-manifest.js"
+  },
+  "dependencies": {
+    "effect": "^3.22.1"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.19.3",
+    "@types/vscode": "^1.104.0",
+    "@vscode/vsce": "^3.2.1",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "ajv": "^8.17.1",
+    "eslint": "^9.39.1",
+    "ts-loader": "^9.5.4",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.3",
+    "webpack": "^5.102.1",
+    "webpack-cli": "^6.0.1"
+  }
+}
